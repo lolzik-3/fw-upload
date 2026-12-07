@@ -63,7 +63,7 @@ TFT_eSprite draw = TFT_eSprite(&tft);
 #include "ble_spam.h"
 #include "openhaystack.h"
 
-#ifdef CARDPUTER
+#if defined(CARDPUTER) || defined(CARDPUTER_ADV)
 #include "bad_usb.h"
 #include "led_control.h"
 #endif
@@ -96,15 +96,20 @@ void setup() {
   axp192.begin();           // Start the energy management of AXP192
 #endif
 
-#ifndef CARDPUTER
+#if defined(CARDPUTER_ADV)
+  auto cfg = M5.config();
+  M5Cardputer.begin(cfg, true);
+  pinMode(0, INPUT);
+  pinMode(10, INPUT);
+#elif defined(CARDPUTER)
+  Keyboard.begin();
+  pinMode(0, INPUT);
+  pinMode(10, INPUT);
+#else
   pinMode(SEL_BTN, INPUT);
   pinMode(DW_BTN, INPUT);
   pinMode(4, OUTPUT);       // Keeps the Stick alive after take off the USB cable
   digitalWrite(4, HIGH);    // Keeps the Stick alive after take off the USB cable
-#else
-  Keyboard.begin();
-  pinMode(0, INPUT);
-  pinMode(10, INPUT);
 #endif
 
   tft.init();
@@ -149,7 +154,14 @@ void setup() {
       tft.drawXBitmap(1, 1, bits, bits_width, bits_height, TFT_BLACK, TFT_PURPLE + 0x3000);
     }
 
-#if defined(CARDPUTER)   // If any key is pressed, it'll jump the boot screen
+#if defined(CARDPUTER_ADV)   // If any key is pressed, it'll jump the boot screen
+    M5Cardputer.update();
+    if (M5Cardputer.Keyboard.isPressed()) {
+      tft.fillScreen(TFT_BLACK);
+      delay(10);
+      goto Program;
+    }
+#elif defined(CARDPUTER)   // If any key is pressed, it'll jump the boot screen
     Keyboard.update();
     if (Keyboard.isPressed()) {
       tft.fillScreen(TFT_BLACK);
@@ -253,8 +265,6 @@ void loop() {
 
         case 2: // RF
           options = {
-            //{"Scan/copy", [=]()   { displayRedStripe("Scan/Copy"); }},
-            //{"Replay", [=]()      { displayRedStripe("Replay"); }},
             {"Spectrum", [=]() { rf_spectrum(); }},            // @IncursioHack
             {"Jammer Itmt", [=]() { rf_jammerIntermittent(); }}, // @IncursioHack
             {"Jammer Full", [=]() { rf_jammerFull(); }},         // @IncursioHack
@@ -267,7 +277,6 @@ void loop() {
         case 3: // RFID
           options = {
             {"Copy/Write", [=]() { rfid_setup(); }}, // @IncursioHack
-            //{"Replay", [=]()      { displayRedStripe("Replay"); }},
             {"Main Menu", [=]() { backToMenu(); }},
           };
           delay(200);
@@ -283,7 +292,7 @@ void loop() {
             {"WebUI", [=]() { loopOptionsWebUi(); }},
             {"Megalodon", [=]() { shark_setup(); }},
           };
-#ifdef CARDPUTER
+#if defined(CARDPUTER) || defined(CARDPUTER_ADV)
           options.push_back({"BadUSB", [=]() { usb_setup(); }});
           options.push_back({"LED Control", [=]() { ledrgb_setup(); }}); // IncursioHack
           options.push_back({"LED FLash", [=]() { ledrgb_flash(); }});   // IncursioHack
