@@ -64,25 +64,32 @@ void drawFish(Fish &f) {
 
 // Função para mover o tubarão
 void moveShark() {
-
-    #ifndef CARDPUTER
-    if (checkSelPress()) 
-    #else
+#if defined(CARDPUTER_ADV)
+    M5Cardputer.update();
+    if (M5Cardputer.Keyboard.isKeyPressed(';'))
+#elif defined(CARDPUTER)
     Keyboard.update();
     if (Keyboard.isKeyPressed(';'))
-    #endif
+#else
+    if (checkSelPress())
+#endif
     {
         sharkY -= 2;  // Move para cima
     }
-    #ifndef CARDPUTER
-    if (checkNextPress()) 
-    #else
+
+#if defined(CARDPUTER_ADV)
+    M5Cardputer.update();
+    if (M5Cardputer.Keyboard.isKeyPressed('.'))
+#elif defined(CARDPUTER)
     Keyboard.update();
     if (Keyboard.isKeyPressed('.'))
-    #endif
+#else
+    if (checkNextPress())
+#endif
     {
         sharkY += 2;  // Move para baixo
     }
+
     if (sharkY < 0) {
         sharkY = 0;
     }
