@@ -4,6 +4,10 @@
 #define ALCOLOR TFT_RED
 #define BGCOLOR TFT_BLACK
 
+#if defined(CARDPUTER_ADV) && !defined(CARDPUTER)
+  #define CARDPUTER
+#endif
+
 #include <Arduino.h>
 #include <TFT_eSPI.h>
 #include <functional>
@@ -19,7 +23,9 @@
   extern AXP192 axp192;
 #endif
 
-#if defined(CARDPUTER)
+#if defined(CARDPUTER_ADV)
+  #include <M5Cardputer.h>
+#elif defined(CARDPUTER)
   #include <Keyboard.h>
   extern Keyboard_Class Keyboard;
 #endif
@@ -48,9 +54,9 @@ extern bool BLEConnected;  // informa se o BLE está ativo ou não
 
 extern std::vector<std::pair<std::string, std::function<void()>>> options;
 
-extern  String ssid;
+extern String ssid;
 
-extern  String pwd;
+extern String pwd;
 
 extern String fileToCopy;
 
@@ -69,8 +75,6 @@ extern int IrRx;
 extern int RfTx;
 
 extern int RfRx;
-
-
 
 void backToMenu();
 
