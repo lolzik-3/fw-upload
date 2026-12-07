@@ -234,22 +234,27 @@ void sniffer_loop() {
         }
        // }
 
-          #ifndef CARDPUTER
-          if(checkPrevPress()) { // Apertar o botão power dos sticks
-            tft.fillScreen(BGCOLOR);
-            returnToMenu=true;
-            break;
-            //goto Exit;
-          }
-          #else
-          Keyboard.update();
-          if(Keyboard.isKeyPressed('`')) {
-            tft.fillScreen(BGCOLOR);
-            returnToMenu=true;
-            break;
-            //goto Exit;
-          }   // apertar ESC no Cardputer
-          #endif
+#if defined(CARDPUTER_ADV)
+        M5Cardputer.update();
+        if(M5Cardputer.Keyboard.isKeyPressed('`')) {
+          tft.fillScreen(BGCOLOR);
+          returnToMenu=true;
+          break;
+        }
+#elif defined(CARDPUTER)
+        Keyboard.update();
+        if(Keyboard.isKeyPressed('`')) {
+          tft.fillScreen(BGCOLOR);
+          returnToMenu=true;
+          break;
+        }   // apertar ESC no Cardputer
+#else
+        if(checkPrevPress()) { // Apertar o botão power dos sticks
+          tft.fillScreen(BGCOLOR);
+          returnToMenu=true;
+          break;
+        }
+#endif
        
     }
 }
