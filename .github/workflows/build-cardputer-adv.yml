@@ -1,0 +1,63 @@
+name: Build Cardputer ADV Merged Firmware
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio
+
+      - name: Build m5stack-cardputer-adv
+        run: pio run -e m5stack-cardputer-adv
+
+      - name: Merge into single bin
+        shell: bash
+        run: |
+          BUILD_DIR=".pio/build/m5stack-cardputer-adv"
+          ESPTOOL=$(find "$HOME/.platformio/packages/tool-esptoolpy" -name "esptool.py" | head -n 1)
+          if [ -z "$ESPTOOL" ]; then
+            ESPTOOL="esptool.py"
+          fi
+
+          BOOTLOADER="$BUILD_DIR/bootloader.bin"
+          PARTITIONS="$BUILD_DIR/partitions.bin"
+          BOOT_APP0=$(find "$HOME/.platformio/packages" -name "boot_app0.bin" | head -n 1)
+          FIRMWARE="$BUILD_DIR/firmware.bin"
+          MERGED="$BUILD_DIR/firmware_merged.bin"
+
+          CMD=(python3 "$ESPTOOL" --chip esp32s3 merge_bin -o "$MERGED" --flash_mode dio --flash_freq 80m --flash_size 8MB)
+          [ -f "$BOOTLOADER" ] && CMD+=(0x0 "$BOOTLOADER")
+          [ -f "$PARTITIONS" ] && CMD+=(0x8000 "$PARTITIONS")
+          [ -n "$BOOT_APP0" ] && [ -f "$BOOT_APP0" ] && CMD+=(0xe000 "$BOOT_APP0")
+          CMD+=(0x10000 "$FIRMWARE")
+
+          echo "Running: ${CMD[*]}"
+          "${CMD[@]}"
+          ls -lh "$MERGED"
+
+      - name: Upload merged firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bruce-cardputer-adv-merged
+          path: .pio/build/m5stack-cardputer-adv/firmware_merged.bin
+          if-no-files-found: error
